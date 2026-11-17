@@ -19,31 +19,72 @@ function authenticateUser() {
 }
 
 
-function addUser($username, $password, $email, $name, $role) {
+// function addUser($username, $password, $email, $name, $role) {
     
+//     global $host, $dbName, $dbUname, $dbPass;
+
+//     try {
+//         $pdo = new PDO("mysql:host=$host;dbname=$dbName;charset=utf8mb4", $dbUname, $dbPass);
+//         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        
+//         $stmt = $pdo->prepare("INSERT INTO users (username, password, email, name, role) VALUES (:username, :password, :email, :name, :role)");
+//         $stmt->bindParam(':username', $username);
+//         $stmt->bindParam(':password', $password);
+//         $stmt->bindParam(':email', $email);
+//         $stmt->bindParam(':name', $name);
+//         $stmt->bindParam(':role', $role);
+
+//         $stmt->execute();
+
+//         return true; // Return true on successful insertion
+//     } catch (PDOException $e) {
+//         echo $e;
+//         // Handle database connection errors or insertion errors
+//         return false; // Return false if insertion fails
+//     }
+// }
+
+function addUser($username, $password, $email, $name, $role) {
     global $host, $dbName, $dbUname, $dbPass;
 
     try {
         $pdo = new PDO("mysql:host=$host;dbname=$dbName;charset=utf8mb4", $dbUname, $dbPass);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        
+
+        // 1. Insert into users table
         $stmt = $pdo->prepare("INSERT INTO users (username, password, email, name, role) VALUES (:username, :password, :email, :name, :role)");
         $stmt->bindParam(':username', $username);
         $stmt->bindParam(':password', $password);
         $stmt->bindParam(':email', $email);
         $stmt->bindParam(':name', $name);
         $stmt->bindParam(':role', $role);
-
         $stmt->execute();
 
-        return true; // Return true on successful insertion
+        // 2. If role is Execution or Account, also insert into teamConfiguration
+        if ($role === 'Execution' || $role === 'Account') {
+            // Check if team with this name already exists in teamConfiguration
+            $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM teamConfiguration WHERE teamName = :teamName");
+            $checkStmt->execute([':teamName' => $name]);
+            $exists = $checkStmt->fetchColumn();
+
+            if (!$exists) {
+                $isExecution = ($role === 'Execution') ? 1 : 0;
+                $isAccount   = ($role === 'Account') ? 1 : 0;
+                $teamStmt = $pdo->prepare("INSERT INTO teamConfiguration (teamName, isAdmin, isExecutionTeam, isActive, isAccountTeam) VALUES (:teamName, 0, :isExecutionTeam, 1, :isAccountTeam)");
+                $teamStmt->execute([
+                    ':teamName'        => $name,
+                    ':isExecutionTeam' => $isExecution,
+                    ':isAccountTeam'   => $isAccount
+                ]);
+            }
+        }
+
+        return true;
     } catch (PDOException $e) {
         echo $e;
-        // Handle database connection errors or insertion errors
-        return false; // Return false if insertion fails
+        return false;
     }
 }
-
 
 // Function to get user details from the database
 function getUserDetails($username) {
