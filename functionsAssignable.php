@@ -114,7 +114,7 @@ function fetchAssignableDetails($assignableId) {
         $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         // Fetch quotation details
-        $stmt = $conn->prepare("SELECT a.*, q.qutReference 
+        $stmt = $conn->prepare("SELECT a.*, q.qutReference, q.client_scope_of_work 
                                 FROM assignables a 
                                 JOIN quotation q ON a.qutId = q.qutId 
                                 WHERE a.assignableId = ?");
