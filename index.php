@@ -1,5 +1,7 @@
 <?php
 require_once 'functions.php';
+require_once 'functionsExternalLinks.php';
+
 // Allow from any origin
 if (isset($_SERVER['HTTP_ORIGIN'])) {
     // Decide if the origin in $_SERVER['HTTP_ORIGIN'] is one
@@ -657,6 +659,119 @@ elseif ($endpoint === 'getBulkReportsData') {
     header('Content-Type: application/json');
     echo json_encode($data);
 }
+
+elseif ($endpoint === 'getExternalLinks') {
+    $authenticated = authenticateUser();
+    if ($authenticated) {
+        $activeOnly = isset($_GET['activeOnly']) && $_GET['activeOnly'] == '1';
+        $links = getExternalLinks($activeOnly);
+        if ($links !== false) {
+            header('Content-Type: application/json');
+            echo json_encode($links);
+        } else {
+            http_response_code(500);
+            echo json_encode(array("message" => "Failed to fetch external links"));
+        }
+    } else {
+        http_response_code(401);
+        echo json_encode(array("message" => "Unauthorized"));
+    }
+}
+elseif ($endpoint === 'insertExternalLink') {
+    $authenticated = authenticateUser();
+    if ($authenticated) {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $title = trim($data['title'] ?? '');
+        $subtitle = trim($data['subtitle'] ?? 'You Can Fill Out Form');
+        $url = trim($data['url'] ?? '');
+        if ($title && $url) {
+            if (insertExternalLink($title, $subtitle, $url)) {
+                header('Content-Type: application/json');
+                echo json_encode(array("message" => "External link added successfully"));
+            } else {
+                http_response_code(500);
+                echo json_encode(array("message" => "Failed to add external link"));
+            }
+        } else {
+            http_response_code(400);
+            echo json_encode(array("message" => "Title and URL are required"));
+        }
+    } else {
+        http_response_code(401);
+        echo json_encode(array("message" => "Unauthorized"));
+    }
+}
+elseif ($endpoint === 'updateExternalLink') {
+    $authenticated = authenticateUser();
+    if ($authenticated) {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $id = (int)($data['id'] ?? 0);
+        $title = trim($data['title'] ?? '');
+        $subtitle = trim($data['subtitle'] ?? 'You Can Fill Out Form');
+        $url = trim($data['url'] ?? '');
+        if ($id > 0 && $title && $url) {
+            if (updateExternalLink($id, $title, $subtitle, $url)) {
+                header('Content-Type: application/json');
+                echo json_encode(array("message" => "External link updated successfully"));
+            } else {
+                http_response_code(500);
+                echo json_encode(array("message" => "Failed to update external link"));
+            }
+        } else {
+            http_response_code(400);
+            echo json_encode(array("message" => "ID, Title and URL are required"));
+        }
+    } else {
+        http_response_code(401);
+        echo json_encode(array("message" => "Unauthorized"));
+    }
+}
+elseif ($endpoint === 'deleteExternalLink') {
+    $authenticated = authenticateUser();
+    if ($authenticated) {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $id = (int)($data['id'] ?? $_GET['id'] ?? 0);
+        if ($id > 0) {
+            if (deleteExternalLink($id)) {
+                header('Content-Type: application/json');
+                echo json_encode(array("message" => "External link deleted successfully"));
+            } else {
+                http_response_code(500);
+                echo json_encode(array("message" => "Failed to delete external link"));
+            }
+        } else {
+            http_response_code(400);
+            echo json_encode(array("message" => "ID is required"));
+        }
+    } else {
+        http_response_code(401);
+        echo json_encode(array("message" => "Unauthorized"));
+    }
+}
+elseif ($endpoint === 'toggleExternalLinkStatus') {
+    $authenticated = authenticateUser();
+    if ($authenticated) {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $id = (int)($data['id'] ?? 0);
+        $isActive = isset($data['is_active']) ? (int)$data['is_active'] : 1;
+        if ($id > 0) {
+            if (toggleExternalLinkStatus($id, $isActive)) {
+                header('Content-Type: application/json');
+                echo json_encode(array("message" => "External link status updated successfully"));
+            } else {
+                http_response_code(500);
+                echo json_encode(array("message" => "Failed to update external link status"));
+            }
+        } else {
+            http_response_code(400);
+            echo json_encode(array("message" => "ID is required"));
+        }
+    } else {
+        http_response_code(401);
+        echo json_encode(array("message" => "Unauthorized"));
+    }
+}
+
 else {
         http_response_code(401);
         echo json_encode(array("message" => "Unauthorized"));

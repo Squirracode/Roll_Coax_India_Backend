@@ -1198,7 +1198,9 @@ function insertNotificationForAll($notificationText, $status, $notificationDate,
         return true;
     } catch (PDOException $e) {
         // Rollback the transaction in case of error
-        $pdo->rollBack();
+        if (isset($pdo) && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         // Log the error message
         error_log($e->getMessage());
         return false;
@@ -1234,7 +1236,9 @@ function insertNotification($teamName, $notificationText, $status, $notification
         return true;
     } catch (PDOException $e) {
         // Rollback the transaction in case of error
-        $pdo->rollBack();
+        if (isset($pdo) && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         // Log the error message
         error_log($e->getMessage());
         return false;
